@@ -5,8 +5,8 @@ A lightweight macOS LaunchAgent written in Swift that monitors a USB device (e.g
 ## How It Works
 
 1. DockSwitch starts at login via a LaunchAgent and reads `~/.config/dockswitch/config.json`
-2. It registers with IOKit for USB attach/detach notifications and reacts the instant your device connects or disconnects — no polling
-3. When your device connects or disconnects, it applies the configured keyboard layout and scroll direction immediately — no logout required
+2. It registers with IOKit for USB attach/detach notifications and reacts when your device connects or disconnects — no polling
+3. Once the connection has been steady for half a second, it applies the configured keyboard layout and scroll direction — no logout required
 
 > **Note:** DockSwitch requires an active user session to apply keyboard and scroll settings and will not take effect until after login. This is a macOS limitation with no public API workaround.
 
@@ -35,7 +35,7 @@ To also remove Xcode Command Line Tools post-build:
 The installer will:
 
 - Build the binary from source on your machine
-- Prompt you to configure your device settings
+- Show your attached USB devices and enabled layouts, and ask for your settings
 - Install the binary to `~/.local/bin/`
 - Write your config to `~/.config/dockswitch/config.json`
 - Register and start the LaunchAgent
@@ -43,13 +43,21 @@ The installer will:
 ### Example
 
     ==> Configuring DockSwitch...
-        (run 'ioreg -p IOUSB' in a new terminal to find your device name)
+        USB devices attached now:
+          TBT4 KVM HUB
+        Your enabled keyboard layouts:
+          British
+          British-PC
 
-    Enter the USB device name to monitor: TBT4 KVM HUB
-    Enter keyboard layout when connected (e.g. British-PC): British-PC
-    Enter scroll direction when connected (Natural/Standard): Standard
-    Enter keyboard layout when disconnected (e.g. British): British
-    Enter scroll direction when disconnected (Natural/Standard): Natural
+    Enter the USB device name to monitor (or part of it): TBT4 KVM HUB
+    Enter keyboard layout when connected: British-PC
+    Enter scroll direction when connected (natural/standard): standard
+    Enter keyboard layout when disconnected: British
+    Enter scroll direction when disconnected (natural/standard): natural
+
+## Update
+
+Run the install command again. It offers to keep your settings, and your current version stays in place until the new one has built.
 
 ## Uninstall
 
@@ -61,7 +69,7 @@ To also remove Xcode Command Line Tools:
 
 ## Configuration
 
-Your config is written to `~/.config/dockswitch/config.json` during install. You can edit it at any time. Key reference:
+Your config is written to `~/.config/dockswitch/config.json` during install. Edits are picked up when you save. If the file has a mistake, DockSwitch logs it and keeps using the previous settings. Key reference:
 
 | Key | Description |
 |---|---|
@@ -69,13 +77,18 @@ Your config is written to `~/.config/dockswitch/config.json` during install. You
 | `keyboardLayout` | Suffix of the Apple input source ID, e.g. `British-PC` to `com.apple.keylayout.British-PC` |
 | `scrollDirection` | `"natural"` or `"standard"` |
 
-> **Finding your device name:** Run `ioreg -p IOUSB` with your device plugged in. Any substring of your device name will work.
+Useful commands:
+
+    ~/.local/bin/DockSwitch devices     # USB devices attached now (any part of a name works)
+    ~/.local/bin/DockSwitch layouts     # keyboard layouts you can use
+    ~/.local/bin/DockSwitch check       # is the config valid, and is the device connected?
+    ~/.local/bin/DockSwitch --dry-run   # log what it would do, without changing anything
 
 ## Managing the Service
 
 Stop the service:
 
-    launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.dockswitch.plist
+    launchctl bootout gui/$(id -u)/com.dockswitch
 
 Start the service:
 
@@ -94,12 +107,13 @@ The `keyboardLayout` value maps to `com.apple.keylayout.<value>`. Common values:
 |---|---|
 | British | `British` |
 | British PC | `British-PC` |
-| US | `ABC` |
+| ABC | `ABC` |
+| US | `US` |
 | US Extended | `USExtended` |
 
 The full list of enabled layouts can be found by running:
 
-    defaults read ~/Library/Preferences/com.apple.HIToolbox.plist AppleEnabledInputSources
+    ~/.local/bin/DockSwitch layouts
 
 ## License
 
