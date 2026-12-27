@@ -35,6 +35,10 @@ rm -f "${PLIST_DEST}"
 echo "==> Removing binary..."
 rm -f "${BINARY_DEST}"
 
+# Versions before this one saved the scroll direction where it overrides the
+# switch in System Settings. Removing that gives the switch back its say.
+defaults -currentHost delete -g com.apple.swipescrolldirection 2>/dev/null || true
+
 echo "==> Removing config..."
 rm -rf "${CONFIG_DEST}"
 
